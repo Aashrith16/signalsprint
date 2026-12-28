@@ -1,8 +1,8 @@
 # SignalSprint release verification
 
-29 December 2026 · [Public source](https://github.com/Aashrith16/signalsprint) · [Tested application commit](https://github.com/Aashrith16/signalsprint/commit/8ea2a355150b4fd1c899d546e124c0e1100b76d9)
+29 December 2026 · [Public source](https://github.com/Aashrith16/signalsprint) · [Tested application commit](https://github.com/Aashrith16/signalsprint/commit/4a62d7bcc61fbe3bc889dfdf932a88eab5813bb0)
 
-**Release status** — Source published and local checks complete. Render account authorization is pending. There is no verified live URL yet. The hosted demo and physical phone checks remain open. The [latest main commit](https://github.com/Aashrith16/signalsprint/commits/main/) includes documentation updates after the tested application commit.
+**Release status** — [Play SignalSprint](https://signalsprint.onrender.com) · [Health](https://signalsprint.onrender.com/api/health). Public source and hosted demo verified. Ready for submission. Physical phone testing remains open. The [latest main commit](https://github.com/Aashrith16/signalsprint/commits/main/) includes documentation updates after the tested application commit.
 
 ## Gameplay and recovery
 
@@ -14,17 +14,17 @@ An offline seat retains its own private hand. Returning in the same tab restores
 
 ## Local verification
 
-| Check                                                      | Result                                                                                                                                                         |
-| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| npm.cmd run lint, npm.cmd run typecheck, npm.cmd run build | Passed                                                                                                                                                         |
-| npm.cmd test                                               | 21 passed, 0 failed, 3 files, 121.13 seconds including two live expiry tests                                                                                   |
-| npm.cmd run smoke                                          | Two Edge sessions completed five rounds, guest refresh and penalty. 740 points, no console or page errors                                                      |
-| npm.cmd run championship                                   | Five Edge contexts, QR decoded and join URL matched, organizer and player refresh, offline wait and mid-round return. Nova 749, Orbit 699, zero browser errors |
-| npm.cmd run load                                           | 33 independent connections including organizer, 32 joins, 32 hands, 8 teams solved, zero errors in 131 ms on loopback                                          |
-| HTTP                                                       | Local health returned ok and SPA navigation to /demo returned 200                                                                                              |
-| GitHub                                                     | Anonymous HTTP 200, public repository and matching main SHA verified                                                                                           |
+| Check                                                      | Result                                                                                                                                              |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| npm.cmd run lint, npm.cmd run typecheck, npm.cmd run build | Passed                                                                                                                                              |
+| npm.cmd test                                               | 21 passed, 0 failed, 3 files, 125.89 seconds including two live expiry tests                                                                        |
+| npm.cmd run smoke                                          | Two Edge sessions completed five rounds, guest refresh and penalty. 739 points, no console or page errors                                           |
+| npm.cmd run championship                                   | Five Edge contexts, QR decoded and join URL matched, organizer and player refresh, offline wait and mid-round return. Nova won, zero browser errors |
+| npm.cmd run load                                           | 33 independent connections including organizer, 32 joins, 32 hands, 8 teams solved, zero errors in 958 ms on loopback                               |
+| HTTP                                                       | Local health returned ok and SPA navigation to /demo returned 200                                                                                   |
+| GitHub                                                     | Anonymous HTTP 200, public repository and matching main SHA verified                                                                                |
 
-The browser checks cover 360 × 800, 390 × 844, tablet and desktop viewports, overflow checks, and opening and dismissing help by keyboard. See the [17 captured screens](screenshots/), including the [reconnect state](screenshots/reconnect.png). These are local browser captures. The load check is a single synthetic round with server-side test access. It does not measure sustained capacity or network latency.
+The browser checks cover 360 × 800, 390 × 844, tablet and desktop viewports, overflow checks, and opening and dismissing help by keyboard. See the [17 captured screens](screenshots/), including the [reconnect state](screenshots/reconnect.png). Screenshots were refreshed against the public service. The invitation codes are examples from completed sessions. The load check is a single synthetic round with server-side test access. It does not measure sustained capacity or network latency.
 
 ## Security and packaging
 
@@ -36,6 +36,19 @@ npm audit reported zero known vulnerabilities. npm ci dry-run accepted the lockf
 
 The [Render configuration](../render.yaml) targets one free Node web service with HOST=0.0.0.0 and the platform PORT. Use `npm ci --include=dev && npm run build`, `npm start` and /api/health. In-memory rooms and scores disappear on restart. There is no shared state across instances. A free service can cold-start after idle periods.
 
-After authorization, confirm the free plan and available quota before provisioning. Verify the assigned HTTPS origin anonymously and run both browser scripts with BASE_URL set to that origin without a trailing slash. Check the invite URL, health, scoring and reconnect before submitting the live link.
+Render Free served the production build over HTTPS. Anonymous health returned ok and /demo returned 200. The first public tournament test exposed delayed disconnect visibility. The browser now disconnects on page exit and reconnects when restored from the back-forward cache. Socket.IO uses a four-second heartbeat and a 6.5-second timeout. Silent network drops can still take time to appear.
+
+Both browser scripts passed against https://signalsprint.onrender.com after that fix. Two independent sessions finished Quick Play at 734 points. In the five-session tournament Nova won 744–693. The tests checked live membership, private hands, submissions, scores, the invitation QR against the public origin, refresh, organizer controls, the 20-second wait and a competitor returning in the next round. No console or page errors or localhost requests were recorded. Scores vary with elapsed time.
+
+To repeat the public checks from PowerShell with Edge installed, use
+
+```powershell
+$env:BASE_URL = 'https://signalsprint.onrender.com'
+$env:CAPTURE_DIR = 'test-results/live'
+npm.cmd run smoke
+npm.cmd run championship
+```
+
+The final documentation commit is identified by the [release tag](https://github.com/Aashrith16/signalsprint/commit/signalsprint-v1). Run `git rev-parse signalsprint-v1` in a clone to obtain its full ID.
 
 For a physical device check, create Quick Play on a laptop at the hosted URL. Scan its QR code using a phone on mobile data. Verify the same six-character code and join under another name. Start on the laptop, compare the two private hands, refresh the phone and confirm the same hand and continuing timer. Submit a solution from the phone and compare scores. Repeat with four competitors and a separate tournament organizer.

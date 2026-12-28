@@ -2,6 +2,10 @@
 
 **Connect. Collaborate. Crack the code.**
 
+[Play SignalSprint](https://signalsprint.onrender.com) · [Health check](https://signalsprint.onrender.com/api/health)
+
+The free service may take a minute to wake up. Wait for Connected before creating a room.
+
 A real-time browser game for workplace teams. Everyone receives a different part of a four-digit puzzle. Talk through the clues in person or on a call and beat the shared clock.
 
 ![SignalSprint mode selection](docs/screenshots/home.png)
@@ -49,11 +53,11 @@ flowchart LR
 
 - `npm test` passed 21 domain and Socket.IO tests including two live 60-second expiry checks.
 - `npm run load` connected 32 players and one organizer locally with zero errors. This was a single loopback trial.
-- With Microsoft Edge and the built service running, `npm run smoke` plays Quick Play and `npm run championship` plays a five-context tournament. Both completed five rounds locally.
+- With Microsoft Edge and the built service running, `npm run smoke` plays Quick Play and `npm run championship` plays a five-context tournament. Both completed five rounds locally and on the public service.
 - `npm run lint`, `npm run typecheck` and `npm run build` check the workspace.
 
 [Quick Play](docs/screenshots/quick-play.png) · [Lobby](docs/screenshots/lobby.png) · [Mobile clues](docs/screenshots/phone-arena.png) · [Final rankings](docs/screenshots/championship.png)
 
 ## Deployment
 
-[render.yaml](render.yaml) defines one Node web service. Build with `npm ci --include=dev && npm run build`, start with `npm start`, bind HOST to 0.0.0.0, use the platform PORT and check /api/health. The free plan is configured. Public hosting is pending verification. See the [release report](docs/FINAL_RELEASE_REPORT.md) for current results and limitations. See the [Day 2 report](docs/DAY_02_REPORT.md) for Wi-Fi testing, limitations, deployment steps and a demo checklist.
+[render.yaml](render.yaml) defines one Node web service. Build with `npm ci --include=dev && npm run build`, start with `npm start`, bind HOST to 0.0.0.0, use the platform PORT and check /api/health. The app runs on one Render Free instance. See the [release report](docs/FINAL_RELEASE_REPORT.md) for current results and limitations. See the historical [Day 2 report](docs/DAY_02_REPORT.md) for Wi-Fi testing, limitations, deployment steps and a demo checklist.
