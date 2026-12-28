@@ -2,7 +2,7 @@ type Rule = { line: string; test: (d: number[]) => boolean };
 const codes = Array.from({ length: 10000 }, (_, i) =>
   String(i).padStart(4, "0").split("").map(Number),
 );
-export function build(answer: string, order: number[]) {
+export function build(answer: string, order: number[], family = 0) {
   const digits = answer.split("").map(Number);
   const [a, b, c, d] = order;
   const label = (i: number) => "ABCD"[i];
@@ -13,11 +13,26 @@ export function build(answer: string, order: number[]) {
       test: (x) => x[i] + x[j] === n,
     };
   }
+  function link(i: number, j: number): Rule {
+    if (family === 0) return sum(i, j);
+    const weighted = family === 2;
+    const value = weighted ? 2 * digits[i] + digits[j] : digits[i] - digits[j];
+    return {
+      line:
+        (weighted ? "2×" : "") +
+        label(i) +
+        (weighted ? " + " : " − ") +
+        label(j) +
+        " = " +
+        value,
+      test: (x) => (weighted ? 2 * x[i] + x[j] : x[i] - x[j]) === value,
+    };
+  }
   const delta = digits[a] - digits[b];
   const rules: Rule[] = [
     sum(a, b),
-    sum(c, d),
-    sum(b, c),
+    link(c, d),
+    link(b, c),
     {
       line: label(a) + " − " + label(b) + " = " + delta,
       test: (x) => x[a] - x[b] === delta,
@@ -58,7 +73,7 @@ export function generate(seed: number, count: number) {
       const j = random(i + 1);
       [order[i], order[j]] = [order[j], order[i]];
     }
-    const p = build(codes[random(10000)].join(""), order);
+    const p = build(codes[random(10000)].join(""), order, bank.length % 3);
     if (
       bank.some((x) => x.answer === p.answer) ||
       matches(p.rules).length !== 1

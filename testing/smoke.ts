@@ -7,6 +7,7 @@ try {
     await p.goto(process.env.BASE_URL || "http://127.0.0.1:3001");
     await expect(p.getByText(/Connected/)).toBeVisible();
   }
+  await a.getByRole("button", { name: /Quick Play/ }).click();
   await a.getByLabel("Display name").fill("Asha");
   await a.getByText(/Create & enter/).click();
   const code = await a.getByTestId("code").innerText();
@@ -16,6 +17,11 @@ try {
   await b.getByText(/Enter room/).click();
   await expect(a.getByText("Sam")).toBeVisible();
   await a.getByText(/Start game/).click();
+  await expect(a.locator(".clue")).toHaveCount(3);
+  await a.screenshot({
+    path: "docs/screenshots/quick-play.png",
+    fullPage: true,
+  });
   let total = 0;
   for (let round = 1; round <= 5; round++) {
     for (const p of [a, b]) await expect(p.locator(".clue")).toHaveCount(3);
@@ -31,8 +37,9 @@ try {
     digits[u] = (+sum + +diff) / 2;
     digits[v] = +sum - digits[u];
     for (const line of [left[1], right[0]]) {
-      const [i, , j, , n] = line.split(" ");
-      digits[j] = +n - digits[i];
+      const [i, op, j, , n] = line.split(" ");
+      const first = digits[i.slice(-1)] * (i.startsWith("2") ? 2 : 1);
+      digits[j] = op === "+" ? +n - first : first - Number(n);
     }
     const answer = "ABCD"
       .split("")

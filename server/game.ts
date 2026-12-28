@@ -44,18 +44,36 @@ export class Game {
   deck: ReturnType<typeof select>;
   constructor(
     public code: string,
-    seed = randomInt(2 ** 32),
+    seed: number | ReturnType<typeof select> = randomInt(2 ** 32),
   ) {
-    this.deck = select(seed);
+    this.deck = typeof seed === "number" ? select(seed) : seed;
+  }
+  get capacity() {
+    return 6;
   }
   add(p: Player) {
     check(this.phase === "LOBBY", "Game already started");
-    check(this.players.length < 6, "Room full");
+    check(this.players.length < this.capacity, "Room full");
     check(
       !this.players.some((q) => q.name.toLowerCase() === p.name.toLowerCase()),
       "Name taken",
     );
     this.players.push(p);
+    this.updateRoster();
+  }
+  protected updateRoster() {
+    /* Quick Play has one fixed team. */
+  }
+  removeOffline(host: Player, id: string) {
+    check(host === this.players[0], "Host only");
+    check(this.phase === "LOBBY", "Roster locked");
+    const index = this.players.findIndex((x) => x.id === id);
+    check(
+      index > 0 && !this.players[index].socket,
+      "Only offline guests can be removed",
+    );
+    this.players.splice(index, 1);
+    this.updateRoster();
   }
   advance(p: Player, round: number) {
     check(p === this.players[0], "Host only");
@@ -67,15 +85,19 @@ export class Game {
       this.players.length >= 2 && this.players.every((x) => x.socket),
       "Need at least two players and everyone online",
     );
+    this.begin(Date.now() + 60000);
+  }
+  begin(deadline: number) {
     this.phase = "ROUND_ACTIVE";
     const hands = deal(this.deck[this.round++], this.players.length);
     this.players.forEach((x, i) => (x.lines = hands[i].map((r) => r.line)));
-    this.deadline = Date.now() + 60000;
+    this.deadline = deadline;
     this.wrong = 0;
     this.seen.clear();
     this.result = undefined;
   }
   end(reason: NonNullable<View["result"]>["reason"], now: number) {
+    if (this.phase !== "ROUND_ACTIVE") return;
     clearTimeout(this.timer);
     const earned =
       reason === "Solved"
@@ -107,6 +129,10 @@ export class Game {
     }
     if (++this.wrong === 3) this.end("Out of attempts", now);
     return false;
+  }
+  snapshot(p: Player): View {
+    check(this.players.includes(p), "Unauthorized");
+    return this.view();
   }
   view(): View {
     const { code, round, score, wrong, phase, result, deadline } = this;

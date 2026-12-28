@@ -1,3 +1,5 @@
+import { Tournament } from "./tournament.js";
+import { resolve } from "node:path";
 import express from "express";
 import { createServer } from "node:http";
 import { Server } from "socket.io";
@@ -19,8 +21,27 @@ const code = z
 const round = z.number().int().min(1).max(5);
 export function createApp() {
   const app = express();
+  app.disable("x-powered-by");
+  app.use((_req, res, next) => {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Referrer-Policy", "no-referrer");
+    res.setHeader(
+      "Content-Security-Policy",
+      "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'self' ws: wss:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    );
+    next();
+  });
   app.get("/api/health", (_, res) => res.json({ ok: true }));
   app.use(express.static("client/dist"));
+  app.get("/{*path}", (req, res) => {
+    if (
+      req.path.startsWith("/api/") ||
+      req.path.includes(".") ||
+      !req.accepts("html")
+    )
+      return res.sendStatus(404);
+    res.sendFile(resolve("client/dist/index.html"));
+  });
   const http = createServer(app);
   const io = new Server<Requests, Events>(http, { maxHttpBufferSize: 4096 });
   const rooms = new Map<string, Game>();
@@ -34,7 +55,10 @@ export function createApp() {
   }
   function publish(g: Game) {
     g.last = Date.now();
-    io.to(g.code).emit("state", g.view());
+    if (g instanceof Tournament) {
+      for (const p of g.players)
+        if (p.socket) io.to(p.socket).emit("state", g.snapshot(p));
+    } else io.to(g.code).emit("state", g.view());
   }
   function sweep() {
     for (const [key, t] of limits)
@@ -48,10 +72,19 @@ export function createApp() {
       }
   }
   const cleanup = setInterval(sweep, 30000);
+  io.use((s, next) => {
+    try {
+      limit("connection" + s.handshake.address, 120);
+      next();
+    } catch {
+      next(new Error("Too many connections. Retry in 10 seconds."));
+    }
+  });
   io.on("connection", (s) => {
     let game: Game | undefined, me: Player | undefined;
     function guard(fn: () => void) {
       try {
+        limit("events" + s.id, 80);
         fn();
       } catch (e) {
         s.emit(
@@ -78,7 +111,7 @@ export function createApp() {
       s.join(g.code);
       s.emit("session", { token: p.token, id: p.id, code: g.code });
       publish(g);
-      if (g.phase === "ROUND_ACTIVE")
+      if (g.phase === "ROUND_ACTIVE" && p.lines.length)
         s.emit("clues", { round: g.round, lines: p.lines });
     }
     function available() {
@@ -89,8 +122,13 @@ export function createApp() {
       guard(() => {
         available();
         limit("create" + s.handshake.address, 10);
-        const p = player(z.object({ name }).parse(data).name, s.id);
-        const g = new Game(roomCode(rooms));
+        const input = z
+          .strictObject({ name, tournament: z.boolean().optional() })
+          .parse(data);
+        const p = player(input.name, s.id);
+        const g = input.tournament
+          ? new Tournament(roomCode(rooms))
+          : new Game(roomCode(rooms));
         g.add(p);
         rooms.set(g.code, g);
         attach(g, p);
@@ -99,7 +137,7 @@ export function createApp() {
     s.on("join", (data) =>
       guard(() => {
         available();
-        const input = z.object({ name, code }).parse(data);
+        const input = z.strictObject({ name, code }).parse(data);
         const g = rooms.get(input.code);
         check(g, "Room not found");
         const p = player(input.name, s.id);
@@ -109,9 +147,10 @@ export function createApp() {
     );
     s.on("resume", (data) =>
       guard(() => {
-        available();
+        check(!game, "Already joined");
+        limit("resume" + s.handshake.address, 100);
         const input = z
-          .object({ code, id: z.uuid(), token: z.string().length(64) })
+          .strictObject({ code, id: z.uuid(), token: z.string().length(64) })
           .parse(data);
         const g = rooms.get(input.code);
         const p = g?.players.find(
@@ -122,12 +161,20 @@ export function createApp() {
         attach(g, p);
       }),
     );
+    s.on("removeOffline", (data) =>
+      guard(() => {
+        const [g, p] = current();
+        g.removeOffline(p, z.strictObject({ id: z.uuid() }).parse(data).id);
+        publish(g);
+      }),
+    );
     function advance(n: number) {
       const [g, p] = current();
       g.advance(p, n);
       publish(g);
       for (const x of g.players)
-        io.to(x.socket).emit("clues", { round: g.round, lines: x.lines });
+        if (x.lines.length)
+          io.to(x.socket).emit("clues", { round: g.round, lines: x.lines });
       function expire() {
         if (g.phase !== "ROUND_ACTIVE" || g.round !== n + 1) return;
         if (Date.now() < g.deadline) {
@@ -139,16 +186,21 @@ export function createApp() {
       }
       g.timer = setTimeout(expire, g.deadline - Date.now());
     }
-    s.on("start", () => guard(() => advance(0)));
+    s.on("start", (...args) =>
+      guard(() => {
+        check(!args.length, "Invalid start request");
+        advance(0);
+      }),
+    );
     s.on("next", (data) =>
-      guard(() => advance(z.object({ round }).parse(data).round)),
+      guard(() => advance(z.strictObject({ round }).parse(data).round)),
     );
     s.on("submit", (data) =>
       guard(() => {
         const [g, p] = current();
         limit(p.id, 10);
         const v = z
-          .object({
+          .strictObject({
             round,
             answer: z.string().regex(/^\d{4}$/),
             requestId: z.string().min(1).max(64),

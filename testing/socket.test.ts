@@ -164,6 +164,84 @@ it("expires an active round and cleans up idle rooms and timers", async () => {
   expect(clear).toHaveBeenCalledWith(g.timer);
   clear.mockRestore();
 }, 75000);
+it("protects tournament hands, host recovery, team authority and global reveal", async () => {
+  const h = await client(),
+    outsider = await create();
+  const hidden: unknown[] = [];
+  h.on("clues", (x) => hidden.push(x));
+  outsider.a.onAny((...args) => hidden.push(args));
+  h.emit("create", { name: "Host", tournament: true });
+  const saved = await session(h),
+    code = saved.code;
+  const group: Client[] = [];
+  for (let i = 0; i < 4; i++) {
+    const c = await client();
+    c.emit("join", { name: "Player " + i, code });
+    await session(c);
+    group.push(c);
+  }
+  const [a, b] = group;
+  const received = group.map((c) => clues(c));
+  h.emit("start");
+  const hands = await Promise.all(received);
+  const g = app.rooms.get(code)!;
+  group.forEach((_, i) =>
+    expect(hands[i].lines).toEqual(g.players[i + 1].lines),
+  );
+  const answer = g.deck[0].answer;
+  const input = { round: 1, answer, requestId: "test" };
+  h.emit("submit", input);
+  expect(await problem(h)).toMatch(/competitors/);
+  a.emit("submit", { ...input, team: "Orbit" } as typeof input);
+  expect(await problem(a)).toMatch(/input/);
+  const waiting = state(b);
+  a.emit("submit", input);
+  const early = await waiting;
+  expect(early.phase).toBe("ROUND_ACTIVE");
+  expect(early.score).toBe(0);
+  expect(JSON.stringify(early)).not.toMatch(/solution|answer|token|lines/);
+  const off = state(a);
+  h.disconnect();
+  expect((await off).players[0].online).toBe(false);
+  const back = await client(),
+    resume = state(back);
+  back.emit("resume", saved);
+  expect((await resume).deadline).toBe(early.deadline);
+  back.emit("next", { round: 1 });
+  expect(await problem(back)).toMatch(/transition/);
+  const end = state(back);
+  b.emit("submit", input);
+  expect((await end).solution).toBe(answer);
+  back.emit("next", { round: 1 });
+  expect((await state(back)).round).toBe(2);
+  expect(hidden).toEqual([]);
+});
+it("expires a real tournament round without revealing the answer to an early finisher", async () => {
+  const h = await client();
+  h.emit("create", { name: "Organizer", tournament: true });
+  const { code } = await session(h);
+  const g = app.rooms.get(code)!;
+  const competitors: Client[] = [];
+  for (let i = 0; i < 4; i++) {
+    const c = await client();
+    c.emit("join", { name: "Guest " + i, code });
+    await session(c);
+    competitors.push(c);
+  }
+  h.emit("start");
+  await clues(competitors[0]);
+  const answer = g.deck[0].answer;
+  const early = state(competitors[0]);
+  competitors[0].emit("submit", { round: 1, requestId: "solve", answer });
+  const waiting = await early;
+  expect(waiting.waiting).toBe(true);
+  expect(waiting.solution).toBeUndefined();
+  const end = await state(competitors[0]);
+  expect(end.solution).toBe(answer);
+  expect(end.score).toBe(waiting.score);
+  expect(end.teams?.some((t) => t.status === "Time up")).toBe(true);
+  expect(end.now).toBeGreaterThanOrEqual(waiting.deadline);
+}, 75000);
 it("limits rapid join attempts", async () => {
   const c = await client();
   for (let i = 0; i < 40; i++) {

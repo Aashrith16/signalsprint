@@ -3,12 +3,16 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@fontsource-variable/manrope": "^6.0.0",
+    "@fontsource-variable/space-grotesk": "^6.0.1",
+    "@tailwindcss/vite": "4",
+    "@vitejs/plugin-react": "5",
+    "lucide-react": "^1.96.0",
+    "qrcode.react": "^4.2.0",
     "react": "19",
     "react-dom": "19",
-    "vite": "7",
-    "@vitejs/plugin-react": "5",
+    "socket.io-client": "4",
     "tailwindcss": "4",
-    "@tailwindcss/vite": "4",
-    "socket.io-client": "4"
+    "vite": "7"
   }
 }
