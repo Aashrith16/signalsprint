@@ -56,4 +56,4 @@ flowchart LR
 
 ## Deployment
 
-[render.yaml](render.yaml) defines one Node web service. Build with `npm ci --include=dev && npm run build`, start with `npm start`, bind HOST to 0.0.0.0, use the platform PORT and check /api/health. The free plan is configured. Public hosting is pending verification. See the [Day 2 report](docs/DAY_02_REPORT.md) for Wi-Fi testing, limitations, deployment steps and a demo checklist.
+[render.yaml](render.yaml) defines one Node web service. Build with `npm ci --include=dev && npm run build`, start with `npm start`, bind HOST to 0.0.0.0, use the platform PORT and check /api/health. The free plan is configured. Public hosting is pending verification. See the [release report](docs/FINAL_RELEASE_REPORT.md) for current results and limitations. See the [Day 2 report](docs/DAY_02_REPORT.md) for Wi-Fi testing, limitations, deployment steps and a demo checklist.
