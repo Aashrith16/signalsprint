@@ -9,6 +9,31 @@ function setup(n = 4) {
   for (let i = 0; i <= n; i++) g.add(player("P" + i, "S" + i));
   return g;
 }
+it("bounds offline waits, keeps hands private and accepts a returning player", () => {
+  vi.useFakeTimers();
+  const g = setup(),
+    [h, a, b] = g.players;
+  a.socket = "";
+  expect(() => g.advance(h, 0)).toThrow(/reconnect/);
+  a.socket = "first";
+  g.advance(h, 0);
+  g.submit(a, 1, g.deck[0].answer, "1");
+  g.submit(b, 1, g.deck[0].answer, "1");
+  const score = g.snapshot(a).score;
+  a.socket = "";
+  expect(g.snapshot(h).continueAt).toBe(Date.now() + 20000);
+  vi.advanceTimersByTime(19999);
+  expect(() => g.advance(h, 1)).toThrow(/reconnect/);
+  vi.advanceTimersByTime(1);
+  expect(() => g.advance(b, 1)).toThrow(/Host/);
+  g.advance(h, 1);
+  expect(g.snapshot(h).continueAt).toBeUndefined();
+  expect(a.lines.length).toBeGreaterThan(0);
+  expect(JSON.stringify(g.snapshot(b))).not.toMatch(/lines|answer|solution/);
+  a.socket = "restored";
+  expect(g.submit(a, 2, g.deck[1].answer, "2")).toBe(true);
+  expect(g.snapshot(a).score).toBe(score + 150);
+});
 it("balances every supported size with organizer excluded", () => {
   const g = setup(3);
   expect(() => g.advance(g.players[0], 0)).toThrow(/4–32/);

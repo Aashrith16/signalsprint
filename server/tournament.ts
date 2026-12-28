@@ -19,6 +19,7 @@ export function rank(a: Standing, b: Standing) {
   );
 }
 export class Tournament extends Game {
+  private continueAt = 0;
   get capacity() {
     return 33;
   }
@@ -53,7 +54,8 @@ export class Tournament extends Game {
       "Need 4–32 players in balanced teams",
     );
     check(
-      this.players.every((x) => x.socket),
+      this.players.every((x) => x.socket) ||
+        (round > 0 && Date.now() >= this.continueAt),
       "Waiting for everyone to reconnect",
     );
     this.deadline = Date.now() + 60000;
@@ -71,6 +73,8 @@ export class Tournament extends Game {
     return correct;
   }
   private finish() {
+    // Anchor grace to the result so repeated disconnects cannot restart it.
+    this.continueAt = Date.now() + 20_000;
     clearTimeout(this.timer);
     this.phase = this.round === 5 ? "FINISHED" : "ROUND_RESULT";
   }
@@ -81,6 +85,7 @@ export class Tournament extends Game {
   }
   override snapshot(p: Player): View {
     const v = super.snapshot(p);
+    if (this.phase === "ROUND_RESULT") v.continueAt = this.continueAt;
     const mine = this.teamOf(p);
     const reveal = this.phase === "ROUND_RESULT" || this.phase === "FINISHED";
     v.players.forEach((x, i) => (x.team = this.teamOf(this.players[i])?.name));

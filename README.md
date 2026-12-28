@@ -29,12 +29,26 @@ Open [SignalSprint](http://127.0.0.1:3001). Pick a mode, enter a display name, t
 
 React, TypeScript, Vite and Tailwind CSS share one origin with Express and Socket.IO. Zod validates incoming messages. Shared TypeScript contracts describe what can go over the wire. The server controls private hands, attempts, deadlines and scores. Each puzzle is checked against all 10,000 four-digit strings and every supported hand size.
 
-A tournament coordinator shares one seeded deck across separate team games. In-memory state keeps the demo simple and requires one server instance. Restarts clear all rooms. Refresh the same tab to recover a seat. The host and all participants must be online to advance.
+A tournament coordinator shares one seeded deck across separate team games. In-memory state keeps the demo simple and requires one server instance. Restarts clear all rooms. Refresh the same tab to recover a seat. Quick Play needs everyone online. In tournaments the organizer may continue with offline competitors 20 seconds after a round ends. Their hands stay private and are restored on reconnect. Teams can still solve with available clues or take zero at timeout.
+
+```mermaid
+flowchart LR
+  B[React browsers] <-->|Same origin| S[Express and Socket.IO]
+  S --> V[Zod and membership checks]
+  V --> Q[Quick Play]
+  V --> T[Tournament coordinator]
+  T --> G[Separate team games]
+  T --> L[Live standings]
+  Q --> P[Server puzzle engine]
+  G --> P
+```
+
+[Font, icon and library notices](client/public/notices.txt)
 
 ## Verification
 
-- `npm test` runs 20 domain and Socket.IO tests including two live 60-second expiry checks.
-- `npm run load` checks 32 players plus an organizer against a temporary local server.
+- `npm test` passed 21 domain and Socket.IO tests including two live 60-second expiry checks.
+- `npm run load` connected 32 players and one organizer locally with zero errors. This was a single loopback trial.
 - With Microsoft Edge and the built service running, `npm run smoke` plays Quick Play and `npm run championship` plays a five-context tournament. Both completed five rounds locally.
 - `npm run lint`, `npm run typecheck` and `npm run build` check the workspace.
 
@@ -42,4 +56,4 @@ A tournament coordinator shares one seeded deck across separate team games. In-m
 
 ## Deployment
 
-[render.yaml](render.yaml) defines one Node web service. Build with `npm ci --include=dev && npm run build`, start with `npm start`, bind HOST to 0.0.0.0, use the platform PORT and check /api/health. No public deployment has been made. See the [Day 2 report](docs/DAY_02_REPORT.md) for Wi-Fi testing, limitations, deployment steps and a demo checklist.
+[render.yaml](render.yaml) defines one Node web service. Build with `npm ci --include=dev && npm run build`, start with `npm start`, bind HOST to 0.0.0.0, use the platform PORT and check /api/health. The free plan is configured. Public hosting is pending verification. See the [Day 2 report](docs/DAY_02_REPORT.md) for Wi-Fi testing, limitations, deployment steps and a demo checklist.

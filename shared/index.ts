@@ -12,6 +12,7 @@ export type View = {
   teams?: Standing[];
   team?: string;
   waiting?: boolean;
+  continueAt?: number;
   solution?: string;
   code: string;
   host: string;

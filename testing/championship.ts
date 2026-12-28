@@ -12,6 +12,10 @@ async function page(width: number, height: number) {
     viewport: { width, height },
     reducedMotion: "reduce",
   });
+  p.on("request", (r) => {
+    if (base.startsWith("https://") && /localhost|127\.0\.0\.1/.test(r.url()))
+      errors.push("Local request");
+  });
   p.on("pageerror", (e) => errors.push(e.message));
   p.on("console", (m) => {
     if (m.type() === "error") errors.push(m.text());
@@ -50,6 +54,10 @@ try {
   const host = await page(1440, 900);
   await host.goto(base);
   await expect(host.getByText("Connected")).toBeVisible();
+  await host.getByRole("button", { name: "How to play" }).press("Enter");
+  await expect(host.locator("dialog")).toBeVisible();
+  await host.keyboard.press("Escape");
+  await expect(host.locator("dialog")).not.toBeVisible();
   await capture(host, "home");
   await host.setViewportSize({ width: 360, height: 800 });
   await capture(host, "phone-home");
@@ -126,7 +134,17 @@ try {
         p.getByText("Code " + answer, { exact: false }),
       ).toBeVisible();
     if (round === 1) await capture(players[3], "round-result");
-    if (round < 5) await host.getByText(/Next round/).click();
+    if (round === 1) {
+      await players[2].goto("about:blank");
+      const proceed = host.getByRole("button", { name: /Continue without/ });
+      await expect(proceed).toBeDisabled();
+      await capture(host, "reconnect");
+      await expect(proceed).toBeEnabled({ timeout: 25000 });
+      await proceed.click();
+      await expect(host.getByText("Round in progress")).toBeVisible();
+      await players[2].goto(base);
+      await expect(players[2].locator(".clue")).toHaveCount(3);
+    } else if (round < 5) await host.getByText(/Next round/).click();
   }
   for (const p of [host, ...players])
     await expect(p.getByText("Nova wins!")).toBeVisible();

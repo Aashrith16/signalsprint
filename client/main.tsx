@@ -208,7 +208,7 @@ function App() {
   }, []);
   useEffect(() => {
     if (!v) return;
-    const end = performance.now() + v.deadline - v.now;
+    const end = performance.now() + (v.continueAt ?? v.deadline) - v.now;
     const update = () =>
       tick(Math.max(0, Math.ceil((end - performance.now()) / 1000)));
     update();
@@ -216,10 +216,11 @@ function App() {
     return () => clearInterval(timer);
   }, [v]);
   const host = v?.host === session?.id;
+  const bypass = !!v?.continueAt && !remaining;
   const ready =
     v &&
     v.players.length >= (v.teams ? 5 : 2) &&
-    v.players.every((p) => p.online);
+    (bypass || v.players.every((p) => p.online));
   const join = page === "Join room",
     cup = page === "Tournament";
   const active = v?.phase === "ROUND_ACTIVE",
@@ -581,10 +582,22 @@ function App() {
                             socket.emit("next", { round: v.round })
                           }
                         >
-                          Next round
+                          {v.continueAt && v.players.some((p) => !p.online)
+                            ? "Continue without offline players"
+                            : "Next round"}
                           <ArrowRight />
                         </button>
-                        {!ready && <p>Waiting for everyone to reconnect.</p>}
+                        {v.continueAt && v.players.some((p) => !p.online) ? (
+                          <p role="status">
+                            {remaining
+                              ? "Reconnect window · " + remaining + "s. "
+                              : "You can continue. "}
+                            Offline players keep their clues and can rejoin
+                            mid-round.
+                          </p>
+                        ) : (
+                          !ready && <p>Waiting for everyone to reconnect.</p>
+                        )}
                       </>
                     ) : (
                       <p>Waiting for your host.</p>

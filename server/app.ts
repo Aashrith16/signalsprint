@@ -173,7 +173,7 @@ export function createApp() {
       g.advance(p, n);
       publish(g);
       for (const x of g.players)
-        if (x.lines.length)
+        if (x.socket && x.lines.length)
           io.to(x.socket).emit("clues", { round: g.round, lines: x.lines });
       function expire() {
         if (g.phase !== "ROUND_ACTIVE" || g.round !== n + 1) return;

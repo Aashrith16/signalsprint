@@ -3,7 +3,19 @@ const browser = await chromium.launch({ channel: "msedge" });
 try {
   const a = await browser.newPage(),
     b = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const errors: string[] = [];
   for (const p of [a, b]) {
+    p.on("pageerror", (e) => errors.push(e.message));
+    p.on("console", (m) => {
+      if (m.type() === "error") errors.push(m.text());
+    });
+    p.on("request", (r) => {
+      if (
+        process.env.BASE_URL?.startsWith("https://") &&
+        /localhost|127\.0\.0\.1/.test(r.url())
+      )
+        errors.push("Local request");
+    });
     await p.goto(process.env.BASE_URL || "http://127.0.0.1:3001");
     await expect(p.getByText(/Connected/)).toBeVisible();
   }
@@ -67,6 +79,7 @@ try {
   expect(
     await b.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   ).toBe(true);
+  expect(errors).toEqual([]);
   console.log(
     "Edge desktop + mobile viewport passed: lobby, hands, refresh, penalty, five rounds, total",
     total,
