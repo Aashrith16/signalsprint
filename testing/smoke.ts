@@ -31,7 +31,7 @@ try {
   await a.getByText(/Start game/).click();
   await expect(a.locator(".clue")).toHaveCount(3);
   await a.screenshot({
-    path: "docs/screenshots/quick-play.png",
+    path: (process.env.CAPTURE_DIR || "docs/screenshots") + "/quick-play.png",
     fullPage: true,
   });
   let total = 0;

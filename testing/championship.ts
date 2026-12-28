@@ -30,7 +30,7 @@ async function capture(p: Page, name: string) {
     name,
   ).toBe(true);
   await p.screenshot({
-    path: "docs/screenshots/" + name + ".png",
+    path: (process.env.CAPTURE_DIR || "docs/screenshots") + "/" + name + ".png",
     fullPage: true,
   });
 }
@@ -137,7 +137,8 @@ try {
     if (round === 1) {
       await players[2].goto("about:blank");
       const proceed = host.getByRole("button", { name: /Continue without/ });
-      await expect(proceed).toBeDisabled();
+      // Allow the server heartbeat to detect a silent network loss.
+      await expect(proceed).toBeDisabled({ timeout: 15000 });
       await capture(host, "reconnect");
       await expect(proceed).toBeEnabled({ timeout: 25000 });
       await proceed.click();

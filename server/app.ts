@@ -43,7 +43,11 @@ export function createApp() {
     res.sendFile(resolve("client/dist/index.html"));
   });
   const http = createServer(app);
-  const io = new Server<Requests, Events>(http, { maxHttpBufferSize: 4096 });
+  const io = new Server<Requests, Events>(http, {
+    maxHttpBufferSize: 4096,
+    pingInterval: 4000,
+    pingTimeout: 6500,
+  });
   const rooms = new Map<string, Game>();
   const limits = new Map<string, number[]>();
   function limit(key: string, max: number) {

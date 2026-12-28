@@ -27,6 +27,10 @@ import "@fontsource-variable/manrope";
 import "@fontsource-variable/space-grotesk";
 import "./style.css";
 const socket: Socket<Events, Requests> = io({ autoConnect: false });
+window.addEventListener("pagehide", () => socket.disconnect());
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) socket.connect();
+});
 const invitation = new URLSearchParams(location.search).get("room");
 function reset() {
   sessionStorage.removeItem("player");
