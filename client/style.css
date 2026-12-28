@@ -1,0 +1,181 @@
+@import "tailwindcss";
+:root {
+  font-family: Inter, "Segoe UI", sans-serif;
+  color: #f1f5f9;
+  background: #090f1c;
+  --mint: #34d399;
+}
+body {
+  min-height: 100dvh;
+  background:
+    radial-gradient(ellipse at 10% 65%, #10333177, transparent 50%),
+    radial-gradient(circle at 85% 10%, #162a48, transparent 45%), #090f1c;
+}
+header,
+main {
+  width: min(1100px, 90%);
+  margin: auto;
+}
+header,
+strong,
+.row,
+nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+header {
+  height: 88px;
+  border-bottom: 1px solid #29374b;
+}
+strong {
+  font-size: 21px;
+  letter-spacing: -0.7px;
+}
+small {
+  color: var(--mint);
+  font-weight: 700;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  font-size: 12px;
+}
+main {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  align-items: center;
+  gap: 7%;
+  min-height: calc(95dvh - 88px);
+  padding: 48px 0;
+}
+h1 {
+  font-size: clamp(42px, 5.4vw, 76px);
+  font-weight: 780;
+  letter-spacing: -0.055em;
+  line-height: 1.06;
+  margin: 20px 0 26px;
+}
+em {
+  font-style: normal;
+  color: var(--mint);
+}
+p {
+  color: #b0c1d6;
+  max-width: 455px;
+  line-height: 1.6;
+}
+section > p {
+  font-size: 18px;
+}
+b {
+  color: #fbbf24;
+  font-size: 23px;
+}
+article {
+  background: linear-gradient(135deg, #17293f, #101c30);
+  border: 1px solid #30425a;
+  border-radius: 26px;
+  padding: clamp(22px, 3vw, 42px);
+  box-shadow: 0 30px 80px #03071266;
+}
+h2 {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.8px;
+  margin: 12px 0 18px;
+}
+nav,
+input,
+.clue {
+  background: #090f1c;
+  padding: 5px;
+  border-radius: 12px;
+}
+button {
+  width: 100%;
+  border-radius: 10px;
+  min-height: 50px;
+  font-weight: 700;
+  background: var(--mint);
+  color: #090f1c;
+  margin-top: 24px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+nav button {
+  margin: 0;
+  background: transparent;
+  color: #afc0d7;
+  font-size: 15px;
+}
+nav button[aria-pressed="true"] {
+  background: #29374b;
+  color: white;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+button:hover:enabled {
+  filter: brightness(1.12);
+}
+label {
+  display: block;
+  font-weight: 600;
+  font-size: 15px;
+  margin-top: 24px;
+}
+input,
+.clue {
+  width: 100%;
+  border: 1px solid #354860;
+  margin-top: 9px;
+  padding: 14px;
+  font-size: 16px;
+  font-weight: 400;
+}
+.clue {
+  font: 600 21px monospace;
+  color: var(--mint);
+}
+.row {
+  padding: 12px 0;
+  border-bottom: 1px solid #29374b;
+  overflow-wrap: anywhere;
+}
+:focus-visible {
+  outline: 2px solid #fbbf24;
+  outline-offset: 3px;
+}
+@media (max-width: 760px) {
+  main {
+    grid-template-columns: 100%;
+    gap: 26px;
+    padding: 28px 0;
+    min-height: 0;
+  }
+  header {
+    height: 68px;
+  }
+  section > p {
+    font-size: 16px;
+  }
+  small {
+    font-size: 10px;
+  }
+  h1 {
+    margin: 12px 0;
+  }
+  strong {
+    font-size: 18px;
+  }
+  section:has([data-testid]) {
+    order: 2;
+  }
+  article {
+    padding: 20px;
+  }
+  h2 {
+    font-size: 22px;
+  }
+}

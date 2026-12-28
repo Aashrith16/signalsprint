@@ -1,0 +1,14 @@
+{
+  "name": "@signalsprint/client",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "react": "19",
+    "react-dom": "19",
+    "vite": "7",
+    "@vitejs/plugin-react": "5",
+    "tailwindcss": "4",
+    "@tailwindcss/vite": "4",
+    "socket.io-client": "4"
+  }
+}

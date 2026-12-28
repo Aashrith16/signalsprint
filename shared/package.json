@@ -1,0 +1,7 @@
+{
+  "name": "@signalsprint/shared",
+  "private": true,
+  "type": "module",
+  "types": "./index.ts",
+  "dependencies": {}
+}
